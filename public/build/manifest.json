@@ -1,0 +1,99 @@
+{
+  "_StudioShell-CZcFTGKM.js": {
+    "file": "assets/StudioShell-CZcFTGKM.js",
+    "name": "StudioShell",
+    "imports": [
+      "resources/js/app.js"
+    ],
+    "css": [
+      "assets/StudioShell-CtB7Bhpj.css"
+    ]
+  },
+  "_StudioShell-CtB7Bhpj.css": {
+    "file": "assets/StudioShell-CtB7Bhpj.css",
+    "src": "_StudioShell-CtB7Bhpj.css"
+  },
+  "__plugin-vue_export-helper-BDNMzG2s.js": {
+    "file": "assets/_plugin-vue_export-helper-BDNMzG2s.js",
+    "name": "_plugin-vue_export-helper"
+  },
+  "resources/js/Pages/Accounts.vue": {
+    "file": "assets/Accounts-Cqo1KUhp.js",
+    "name": "Accounts",
+    "src": "resources/js/Pages/Accounts.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_StudioShell-CZcFTGKM.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Accounts-D6JI-S4J.css"
+    ]
+  },
+  "resources/js/Pages/Home.vue": {
+    "file": "assets/Home-C6_4rvJx.js",
+    "name": "Home",
+    "src": "resources/js/Pages/Home.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_StudioShell-CZcFTGKM.js"
+    ]
+  },
+  "resources/js/Pages/Project.vue": {
+    "file": "assets/Project-HYSDoz2y.js",
+    "name": "Project",
+    "src": "resources/js/Pages/Project.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_StudioShell-CZcFTGKM.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Project-CCh52uII.css"
+    ]
+  },
+  "resources/js/Pages/Projects.vue": {
+    "file": "assets/Projects-Bn5iQrV6.js",
+    "name": "Projects",
+    "src": "resources/js/Pages/Projects.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_StudioShell-CZcFTGKM.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Projects-DB2Ii5t_.css"
+    ]
+  },
+  "resources/js/Pages/Users.vue": {
+    "file": "assets/Users-UwLT9XSP.js",
+    "name": "Users",
+    "src": "resources/js/Pages/Users.vue",
+    "isDynamicEntry": true,
+    "imports": [
+      "resources/js/app.js",
+      "_StudioShell-CZcFTGKM.js",
+      "__plugin-vue_export-helper-BDNMzG2s.js"
+    ],
+    "css": [
+      "assets/Users-BMk7STcT.css"
+    ]
+  },
+  "resources/js/app.js": {
+    "file": "assets/app-BIFK0QLd.js",
+    "name": "app",
+    "src": "resources/js/app.js",
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/Pages/Accounts.vue",
+      "resources/js/Pages/Home.vue",
+      "resources/js/Pages/Project.vue",
+      "resources/js/Pages/Projects.vue",
+      "resources/js/Pages/Users.vue"
+    ]
+  }
+}
