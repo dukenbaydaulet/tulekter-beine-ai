@@ -8,10 +8,7 @@ const tokenText=count=>count>=10000?Math.round(count/1000).toLocaleString('ru-RU
 const usdText=value=>'$'+(value>=1?value.toFixed(2):value>=0.01?value.toFixed(3):value.toFixed(4));
 const openAiTitle=usage=>usage.calls+' сұрау · кіріс '+usage.input_tokens.toLocaleString('ru-RU')+' · шығыс '+usage.output_tokens.toLocaleString('ru-RU')+' токен'+(usage.unpriced?' · бағасы белгісіз модель бар':'')+' · бағасы шамамен'
 const deleteProject=()=>{
-  const typed=window.prompt('«'+props.project.name+'» жобасы толығымен өшеді: барлық адамдар, суреттер, видеолар және фильм. Бұл әрекетті қайтару мүмкін емес.\n\nРастау үшін жоба атауын жазыңыз:');
-  if(typed===null)return;
-  if(typed.trim()!==props.project.name.trim()){window.alert('Атауы сәйкес келмеді, жоба өшірілмеді.');return;}
-  router.delete('/projects/'+props.project.id);
+  if(window.confirm('«'+props.project.name+'» жобасын өшіресіз бе? Барлық адамдар, суреттер, видеолар және фильм бірге өшеді.'))router.delete('/projects/'+props.project.id);
 };
 const categories={people:'Адамдар',school:'Мектеп',gallery:'Жалпы суреттер',vignette:'Винетка'};
 const selected=ref('people'),adding=ref(false),copied=ref(false),inputKey=ref(0);
