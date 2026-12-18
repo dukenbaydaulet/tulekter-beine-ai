@@ -19,6 +19,7 @@ class StudioPhoto
 
     protected function preview(string $source): string
     {
+        self::ensureProcesses();
         $process = new Process(['ffmpeg', '-nostdin', '-v', 'error', '-i', $source, '-vf', 'scale=960:960:force_original_aspect_ratio=decrease', '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'mjpeg', 'pipe:1']);
         $process->mustRun();
 
@@ -120,6 +121,25 @@ class StudioPhoto
         return $review;
     }
 
+    public const PROCESSES_DISABLED = 'Серверде PHP-дің proc_open функциясы өшірулі, сондықтан PixVerse CLI мен ffmpeg іске қосылмайды. Хостинг баптауларында (php.ini → disable_functions) proc_open-ды қосыңыз.';
+
+    /**
+     * Fail with an explanation, not a 500 page, on hosts that disable proc_open.
+     */
+    public static function ensureProcesses(): void
+    {
+        if (! self::canRunProcesses()) {
+            throw new RuntimeException(self::PROCESSES_DISABLED);
+        }
+    }
+
+    public static function canRunProcesses(): bool
+    {
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+
+        return function_exists('proc_open') && ! in_array('proc_open', $disabled, true);
+    }
+
     public static function matchesRatio(int $width, int $height, string $ratio): bool
     {
         [$across, $down] = array_map('floatval', explode(':', $ratio) + [1 => 0]);
@@ -137,6 +157,7 @@ class StudioPhoto
      */
     public static function pixverse(array $arguments, ?string $token = null): Process
     {
+        self::ensureProcesses();
         $cli = PHP_OS_FAMILY === 'Windows' ? ['node', config('studio.pixverse_entry')] : ['pixverse'];
         $environment = self::cliEnvironment();
         $key = trim((string) ($token ?? app(PixverseAccounts::class)->token(null)));

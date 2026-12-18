@@ -288,7 +288,11 @@ class PixverseAccounts
      */
     protected function fetchInfo(string $token): ?array
     {
-        $process = StudioPhoto::pixverse(['account', 'info', '--json'], $token);
+        try {
+            $process = StudioPhoto::pixverse(['account', 'info', '--json'], $token);
+        } catch (RuntimeException $error) {
+            return ['error' => $error->getMessage()];
+        }
         $process->setTimeout(60)->run();
         $data = json_decode($process->getOutput(), true);
         if (! $process->isSuccessful() || ! isset($data['username'])) {
