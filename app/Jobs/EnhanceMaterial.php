@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Exceptions\PixverseException;
 use App\Services\GenerationSettings;
 use App\Services\OpenAiUsage;
 use App\Services\PixverseAccounts;
@@ -17,7 +18,6 @@ use Illuminate\Queue\MaxAttemptsExceededException;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\Process\Exception\ProcessFailedException;
 use Throwable;
 
 class EnhanceMaterial implements ShouldQueue
@@ -33,6 +33,9 @@ class EnhanceMaterial implements ShouldQueue
     public function handle(StudioPhoto $studio, PixverseCredits $credits): void
     {
         $query = DB::table('materials')->where('id', $this->materialId);
+        if (! (clone $query)->exists()) {
+            return;
+        }
         if (! $this->makeClip) {
             $this->handlePhotos($studio, $credits);
 
@@ -83,6 +86,9 @@ class EnhanceMaterial implements ShouldQueue
                 continue;
             }
             $item = DB::table('materials')->where('id', $this->materialId)->first();
+            if (! $item) {
+                return;
+            }
             $settings = GenerationSettings::forProject($item->project_id);
             $account = app(PixverseAccounts::class)->resolve($settings['photo']['account']);
             try {
@@ -237,7 +243,7 @@ class EnhanceMaterial implements ShouldQueue
             return 'OpenAI кілті орнатылмаған. .env файлына OPENAI_API_KEY қосыңыз.';
         }
 
-        if ($error instanceof ProcessFailedException || str_contains($message, 'PixVerse')) {
+        if ($error instanceof PixverseException || str_contains($message, 'PixVerse')) {
             $output = strtolower($message);
             preg_match('/"error"\s*:\s*"((?:[^"\\\\]|\\\\.)*)"/', $message, $match);
             $detail = isset($match[1]) ? trim(preg_replace('/\s+/', ' ', stripslashes(str_replace('\\n', ' ', $match[1])))) : '';

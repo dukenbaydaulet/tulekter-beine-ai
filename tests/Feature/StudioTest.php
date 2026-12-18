@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Exceptions\CapcutBusyException;
+use App\Jobs\EnhanceMaterial;
+use App\Jobs\RenderProjectVideo;
 use App\Models\User;
 use App\Services\CapcutMcp;
 use App\Services\StudioMedia;
@@ -117,8 +119,38 @@ class StudioTest extends TestCase
         $this->post('/projects/1/render');
 
         $this->assertDatabaseHas('projects', ['id' => 1, 'render_status' => 'ready']);
-        $this->assertSame([4, 1, 3, 1, 1, 1, 1], $uploads, "template files, the timed-out clip batch, each clip again, then the film");
+        $this->assertSame([4, 1, 3, 1, 1, 1, 1], $uploads, 'template files, the timed-out clip batch, each clip again, then the film');
         File::deleteDirectory($this->app->storagePath());
+    }
+
+    public function test_deleting_a_project_removes_its_people_photos_files_and_queued_work(): void
+    {
+        config(['queue.default' => 'database', 'queue.autostart' => false]);
+        Storage::fake('local');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $client = User::factory()->create();
+        $this->actingAs($admin)->post('/projects', ['name' => 'Өшірілетін']);
+        $this->post('/projects', ['name' => 'Қалатын']);
+        DB::table('project_user')->insert(['project_id' => 1, 'user_id' => $client->id]);
+        $gone = DB::table('materials')->insertGetId(['project_id' => 1, 'name' => 'Түлек', 'category' => 'people', 'file' => 'projects/1/a.jpg', 'mime' => 'image/jpeg']);
+        $kept = DB::table('materials')->insertGetId(['project_id' => 2, 'name' => 'Түлек', 'category' => 'people', 'file' => 'projects/2/a.jpg', 'mime' => 'image/jpeg']);
+        Storage::disk('local')->put('projects/1/a.jpg', 'x');
+        Storage::disk('local')->put('projects/2/a.jpg', 'x');
+        EnhanceMaterial::dispatch($gone, 'a');
+        EnhanceMaterial::dispatch($kept, 'b');
+        RenderProjectVideo::dispatch(1);
+
+        $this->actingAs($client)->delete('/projects/1')->assertForbidden();
+        $this->actingAs($admin)->delete('/projects/1')->assertRedirect('/projects');
+
+        $this->assertDatabaseMissing('projects', ['id' => 1]);
+        $this->assertDatabaseMissing('materials', ['id' => $gone]);
+        $this->assertDatabaseMissing('project_user', ['project_id' => 1]);
+        $this->assertDatabaseHas('materials', ['id' => $kept]);
+        Storage::disk('local')->assertMissing('projects/1/a.jpg');
+        Storage::disk('local')->assertExists('projects/2/a.jpg');
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->assertStringContainsString('i:'.$kept.';', DB::table('jobs')->value('payload'));
     }
 
     public function test_invited_login_opens_only_the_invited_project(): void

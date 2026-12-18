@@ -2,13 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Services\PixverseCommand;
 use App\Services\QueueAutostart;
 use App\Services\StudioPhoto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
-use Symfony\Component\Process\Exception\ProcessFailedException;
-use Symfony\Component\Process\Process;
+use RuntimeException;
 use Tests\TestCase;
 
 class ParallelGenerationTest extends TestCase
@@ -28,13 +28,11 @@ class ParallelGenerationTest extends TestCase
 
             public function __construct(public array $exitCodes) {}
 
-            protected function runCli(array $arguments, ?string $token): Process
+            protected function runCli(array $arguments, ?string $token): PixverseCommand
             {
                 $code = array_shift($this->exitCodes);
-                $process = new Process([PHP_BINARY, '-r', $code === 0 ? 'echo json_encode(["image_id" => 77, "image_url" => "https://media.pixverse.ai/77.png"]);' : "exit($code);"]);
-                $process->run();
 
-                return $process;
+                return PixverseCommand::finished($code, $code === 0 ? json_encode(['image_id' => 77, 'image_url' => 'https://media.pixverse.ai/77.png']) : '', $code === 0 ? '' : '{"error":"busy"}');
             }
 
             protected function waitForSlot(): void
@@ -58,7 +56,7 @@ class ParallelGenerationTest extends TestCase
     {
         $studio = $this->studio([1, 0]);
 
-        $this->expectException(ProcessFailedException::class);
+        $this->expectException(RuntimeException::class);
         try {
             $studio->asset(['create', 'image'], sys_get_temp_dir().'/studio-slots-'.uniqid(), 'image');
         } finally {

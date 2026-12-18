@@ -26,6 +26,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/accounts/{id}', [PixverseAccountController::class, 'destroy'])->where('id', '[a-f0-9]{12}');
     Route::post('/projects', [StudioController::class, 'create']);
     Route::post('/projects/{id}/clients', [StudioController::class, 'addClient']);
+    Route::delete('/projects/{id}', [StudioController::class, 'destroy'])->whereNumber('id');
     Route::post('/projects/{id}/materials/{item}/enhance', [StudioController::class, 'enhance']);
     Route::post('/projects/{id}/sections/{category}/process', [StudioController::class, 'batch'])->whereIn('category', ['people', 'school', 'gallery', 'vignette']);
     Route::post('/projects/{id}/settings', [StudioController::class, 'settings'])->whereNumber('id');

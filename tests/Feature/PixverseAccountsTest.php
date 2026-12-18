@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -97,16 +98,17 @@ class PixverseAccountsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/accounts')->assertForbidden();
     }
 
-    public function test_each_account_runs_the_cli_with_its_own_login(): void
+    public function test_each_account_calls_pixverse_with_its_own_token(): void
     {
+        Http::fake(['app-api.pixverse.ai/*' => Http::response(['ErrCode' => 0, 'Resp' => ['image' => ['used' => 1, 'limit' => 8], 'video' => ['used' => 0, 'limit' => 8], 'shared_pool' => true]])]);
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->addAccounts();
-        $photo = StudioPhoto::pixverse(['account', 'info'])->getEnv();
-        $video = StudioPhoto::pixverse(['account', 'info'], 'eyJvideo1')->getEnv();
 
-        $this->assertNotSame($photo['USERPROFILE'], $video['USERPROFILE']);
-        $this->assertSame('eyJphoto', json_decode(File::get($photo['USERPROFILE'].'/.pixverse/internal.json'), true)['credentials']['global']['token']);
-        $this->assertSame('eyJvideo1', json_decode(File::get($video['USERPROFILE'].'/.pixverse/internal.json'), true)['credentials']['global']['token']);
+        StudioPhoto::pixverse(['account', 'slots', '--json'])->mustRun();
+        StudioPhoto::pixverse(['account', 'slots', '--json'], 'eyJvideo1')->mustRun();
+
+        $tokens = Http::recorded()->map(fn ($pair) => $pair[0]->header('token')[0] ?? null)->all();
+        $this->assertSame(['eyJphoto', 'eyJvideo1'], $tokens);
     }
 
     public function test_video_credits_are_looked_up_in_the_account_that_made_them(): void

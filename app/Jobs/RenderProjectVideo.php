@@ -28,6 +28,9 @@ class RenderProjectVideo implements ShouldBeUnique, ShouldQueue
     public function handle(): void
     {
         $project = DB::table('projects')->where('id', $this->projectId);
+        if (! (clone $project)->exists()) {
+            return;
+        }
         $project->update(['render_status' => 'running']);
         app(CapcutFilm::class)->rememberError($this->projectId, null);
         if (Artisan::call('studio:render', ['project' => $this->projectId]) !== 0) {

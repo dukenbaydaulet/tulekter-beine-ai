@@ -5,8 +5,6 @@ namespace App\Services;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Symfony\Component\Process\Exception\ProcessFailedException;
-use Symfony\Component\Process\Process;
 
 class StudioPhoto
 {
@@ -17,13 +15,26 @@ class StudioPhoto
         'school' => ['9:16', 'Center the school building in a vertical composition. Extend missing surroundings using plausible continuation of the sky, ground and facade. Keep doors, windows, proportions and signage faithful.'],
     ];
 
+    /**
+     * A JPEG of at most 960 px for OpenAI to look at, made with GD (no external program).
+     */
     protected function preview(string $source): string
     {
-        self::ensureProcesses();
-        $process = new Process(['ffmpeg', '-nostdin', '-v', 'error', '-i', $source, '-vf', 'scale=960:960:force_original_aspect_ratio=decrease', '-frames:v', '1', '-f', 'image2pipe', '-c:v', 'mjpeg', 'pipe:1']);
-        $process->mustRun();
+        $bytes = StudioMedia::isRemote($source) ? Http::timeout(120)->get($source)->throw()->body() : File::get($source);
+        $image = @imagecreatefromstring($bytes);
+        if ($image === false) {
+            throw new RuntimeException('Суретті оқу мүмкін болмады: '.basename($source));
+        }
+        $width = imagesx($image);
+        $height = imagesy($image);
+        $scale = min(1, 960 / max($width, $height));
+        if ($scale < 1) {
+            $image = imagescale($image, max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)), IMG_BICUBIC);
+        }
+        ob_start();
+        imagejpeg($image, null, 88);
 
-        return 'data:image/jpeg;base64,'.base64_encode($process->getOutput());
+        return 'data:image/jpeg;base64,'.base64_encode((string) ob_get_clean());
     }
 
     /**
@@ -121,25 +132,6 @@ class StudioPhoto
         return $review;
     }
 
-    public const PROCESSES_DISABLED = 'Серверде PHP-дің proc_open функциясы өшірулі, сондықтан PixVerse CLI мен ffmpeg іске қосылмайды. Хостинг баптауларында (php.ini → disable_functions) proc_open-ды қосыңыз.';
-
-    /**
-     * Fail with an explanation, not a 500 page, on hosts that disable proc_open.
-     */
-    public static function ensureProcesses(): void
-    {
-        if (! self::canRunProcesses()) {
-            throw new RuntimeException(self::PROCESSES_DISABLED);
-        }
-    }
-
-    public static function canRunProcesses(): bool
-    {
-        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
-
-        return function_exists('proc_open') && ! in_array('proc_open', $disabled, true);
-    }
-
     public static function matchesRatio(int $width, int $height, string $ratio): bool
     {
         [$across, $down] = array_map('floatval', explode(':', $ratio) + [1 => 0]);
@@ -151,55 +143,18 @@ class StudioPhoto
     }
 
     /**
-     * Build a PixVerse CLI process for an account token (the default photo account when none is given). Each token
-     * gets its own CLI home folder, so it is used instead of any token saved by a browser login.
-     * A login token (JWT) is stored as the CLI's saved credential; anything else is sent as an API access key.
-     */
-    public static function pixverse(array $arguments, ?string $token = null): Process
-    {
-        self::ensureProcesses();
-        $cli = PHP_OS_FAMILY === 'Windows' ? ['node', config('studio.pixverse_entry')] : ['pixverse'];
-        $environment = self::cliEnvironment();
-        $key = trim((string) ($token ?? app(PixverseAccounts::class)->token(null)));
-        if (filled($key)) {
-            $home = storage_path('app/private/pixverse-accounts/'.substr(hash('sha256', $key), 0, 16));
-            $environment = [...$environment, 'USERPROFILE' => $home, 'HOME' => $home];
-            if (str_starts_with($key, 'eyJ')) {
-                self::storeLoginToken($home.'/.pixverse/internal.json', $key);
-            } else {
-                File::ensureDirectoryExists($home);
-                $environment['PIXVERSE_ACCESS_KEY'] = $key;
-            }
-        }
-
-        return new Process([...$cli, ...$arguments], null, $environment);
-    }
-
-    /**
-     * Environment for the CLI: the system's variables, without the app's .env values.
-     * Inside a web request Symfony Process would otherwise pass only the .env values: without SYSTEMROOT, PATH and TEMP
-     * Node.js on Windows cannot open network connections ("Request failed due to a network error"), and the CLI
-     * would also receive secrets such as OPENAI_API_KEY and DB_PASSWORD that it has no use for.
+     * A PixVerse command for an account token (the default photo account when none is given). It is run through
+     * PixVerse's web API from PHP, so no other program has to be started.
      *
-     * @return array<string, string|false>
+     * @param  list<string>  $arguments
      */
-    public static function cliEnvironment(): array
+    public static function pixverse(array $arguments, ?string $token = null): PixverseCommand
     {
-        $environment = getenv();
-        foreach (array_keys($_ENV) as $name) {
-            $environment[$name] = false;
-        }
-        foreach (['PATH', 'SYSTEMROOT', 'TEMP', 'TMP'] as $name) {
-            if (($value = getenv($name)) !== false) {
-                $environment[$name] = $value;
-            }
-        }
-
-        return $environment;
+        return new PixverseCommand($arguments, trim((string) ($token ?? app(PixverseAccounts::class)->token(null))) ?: null);
     }
 
     /**
-     * Exit code of the PixVerse CLI when every concurrent generation slot of the account is busy.
+     * Exit code (as the PixVerse CLI numbers them) when every concurrent generation slot of the account is busy.
      */
     public const CONCURRENCY_LIMIT = 7;
 
@@ -216,16 +171,16 @@ class StudioPhoto
                 return $process->getOutput();
             }
             if ($process->getExitCode() !== self::CONCURRENCY_LIMIT || now()->greaterThan($deadline)) {
-                throw new ProcessFailedException($process);
+                throw new RuntimeException('PixVerse қатесі: '.$process->message());
             }
             $this->waitForSlot();
         }
     }
 
-    protected function runCli(array $arguments, ?string $token): Process
+    protected function runCli(array $arguments, ?string $token): PixverseCommand
     {
         $process = self::pixverse($arguments, $token);
-        $process->setTimeout(900)->run();
+        $process->run();
 
         return $process;
     }
@@ -233,17 +188,6 @@ class StudioPhoto
     protected function waitForSlot(): void
     {
         sleep(15);
-    }
-
-    private static function storeLoginToken(string $file, string $token): void
-    {
-        $internal = is_file($file) ? (json_decode(File::get($file), true) ?: []) : [];
-        if (($internal['credentials']['global']['token'] ?? null) === $token) {
-            return;
-        }
-        $internal['credentials']['global']['token'] = $token;
-        File::ensureDirectoryExists(dirname($file));
-        File::replace($file, json_encode($internal, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
     }
 
     /**

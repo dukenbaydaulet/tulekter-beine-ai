@@ -1,12 +1,18 @@
 <script setup>
 import {ref,computed} from 'vue';
-import {Head,Link,useForm,usePoll} from '@inertiajs/vue3';
+import {Head,Link,router,useForm,usePoll} from '@inertiajs/vue3';
 import StudioShell from '../StudioShell.vue';
 import GenerationSettings from '../GenerationSettings.vue';
 const props=defineProps({project:Object,materials:Array,invite:String,openAiConfigured:Boolean,queueStalled:Boolean,settings:Object,catalog:Object,credits:Object,openAiUsage:Object,accounts:Array,filmDefaults:Object,film:{type:Object,default:()=>({})}});
 const tokenText=count=>count>=10000?Math.round(count/1000).toLocaleString('ru-RU')+'k':count.toLocaleString('ru-RU');
 const usdText=value=>'$'+(value>=1?value.toFixed(2):value>=0.01?value.toFixed(3):value.toFixed(4));
 const openAiTitle=usage=>usage.calls+' сұрау · кіріс '+usage.input_tokens.toLocaleString('ru-RU')+' · шығыс '+usage.output_tokens.toLocaleString('ru-RU')+' токен'+(usage.unpriced?' · бағасы белгісіз модель бар':'')+' · бағасы шамамен'
+const deleteProject=()=>{
+  const typed=window.prompt('«'+props.project.name+'» жобасы толығымен өшеді: барлық адамдар, суреттер, видеолар және фильм. Бұл әрекетті қайтару мүмкін емес.\n\nРастау үшін жоба атауын жазыңыз:');
+  if(typed===null)return;
+  if(typed.trim()!==props.project.name.trim()){window.alert('Атауы сәйкес келмеді, жоба өшірілмеді.');return;}
+  router.delete('/projects/'+props.project.id);
+};
 const categories={people:'Адамдар',school:'Мектеп',gallery:'Жалпы суреттер',vignette:'Винетка'};
 const selected=ref('people'),adding=ref(false),copied=ref(false),inputKey=ref(0);
 const form=useForm({category:'people',name:'',status:'',file:null,second:null});
@@ -96,7 +102,7 @@ const renderTones={queued:'info',running:'info',failed:'bad',ready:'good'};
 <Link class="back" href="/projects">← Жобалар</Link>
 
 <div class="page-head section">
-    <div><small class="eyebrow">Жоба</small><h1>{{project.name}}</h1></div>
+    <div><small class="eyebrow">Жоба</small><h1>{{project.name}}</h1><button v-if="settings" type="button" class="delete-project" @click="deleteProject">🗑 Жобаны өшіру</button></div>
     <div class="stats">
         <div class="stat"><b>{{materials.length}}</b><span>материал</span></div>
         <div class="stat"><b>{{filmClipCount}}</b><span>дайын видео</span></div>
@@ -283,6 +289,8 @@ figcaption.enhanced { color:#9fe6c8; }
 @keyframes pulse { 50% { opacity:.25; } }
 .stat .chip { margin:4px 0 2px; }
 
+.delete-project { margin-top:8px; background:transparent; border:1px solid #7a2f3a; color:#ff9aa8; font-size:13px; padding:6px 12px; }
+.delete-project:hover { background:#3a1820; }
 .film-player { width:100%; max-width:360px; aspect-ratio:9/16; border-radius:14px; background:#000; box-shadow:0 10px 30px rgba(0,0,0,.35); }
 .film-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
 .film { border-color:#5b3f86; background:linear-gradient(160deg,#2a1d3f,var(--surface) 60%); }

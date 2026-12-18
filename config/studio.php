@@ -1,7 +1,6 @@
 <?php
 
 return [
-    'pixverse_entry' => env('PIXVERSE_ENTRY', 'C:/Program Files/nodejs/node_modules/pixverse/dist/index.js'),
     'openai_key' => env('OPENAI_API_KEY'),
     'prompt_model' => env('STUDIO_PROMPT_MODEL', 'gpt-4.1-mini'),
     // US dollars per 1M tokens, used to estimate what each card cost. Check https://openai.com/api/pricing when they change.

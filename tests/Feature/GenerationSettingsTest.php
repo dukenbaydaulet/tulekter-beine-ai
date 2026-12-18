@@ -7,7 +7,6 @@ use App\Services\GenerationSettings;
 use App\Services\PixverseCatalog;
 use App\Services\StudioPhoto;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
@@ -80,29 +79,5 @@ class GenerationSettingsTest extends TestCase
         config(['studio.growup' => '335104003407232']);
         $people = $studio->motion('people', ['past.jpg', 'now.jpg'], ['template_quality' => '540p']);
         $this->assertSame(['create', 'template', '--template-id', '335104003407232', '--image', 'past.jpg', 'now.jpg', '--quality', '540p'], $people);
-    }
-
-    public function test_access_key_runs_the_cli_apart_from_any_browser_login(): void
-    {
-        $storage = sys_get_temp_dir().'/studio-storage-'.uniqid();
-        $this->app->useStoragePath($storage);
-
-        $environment = StudioPhoto::pixverse(['account', 'info'], 'api-access-key')->getEnv();
-        $this->assertSame('api-access-key', $environment['PIXVERSE_ACCESS_KEY']);
-        $this->assertStringStartsWith(storage_path('app/private/pixverse-accounts/'), $environment['USERPROFILE']);
-
-        $environment = StudioPhoto::pixverse(['account', 'info'], 'eyJlogin.token')->getEnv();
-        $this->assertArrayNotHasKey('PIXVERSE_ACCESS_KEY', $environment);
-        $this->assertSame('eyJlogin.token', json_decode(File::get($environment['USERPROFILE'].'/.pixverse/internal.json'), true)['credentials']['global']['token']);
-
-        $environment = StudioPhoto::pixverse(['account', 'info'])->getEnv();
-        $this->assertSame(getenv('USERPROFILE'), $environment['USERPROFILE'] ?? false, 'Without any saved account the CLI keeps its own login.');
-
-        $_ENV['OPENAI_API_KEY'] = 'sk-secret';
-        $environment = StudioPhoto::pixverse(['account', 'info'], 'eyJlogin.token')->getEnv();
-        unset($_ENV['OPENAI_API_KEY']);
-        $this->assertFalse($environment['OPENAI_API_KEY'], 'App secrets from .env must not reach the CLI.');
-        $this->assertSame(getenv('PATH'), $environment['PATH'], 'Inside web requests Node.js needs the system PATH and SYSTEMROOT to reach the network.');
-        File::deleteDirectory($storage);
     }
 }

@@ -115,6 +115,14 @@ class CapcutFilm
     }
 
     /**
+     * Forget a deleted project's film record (the film itself stays in the CapCut cloud).
+     */
+    public function forget(int $projectId): void
+    {
+        File::delete($this->statePath($projectId));
+    }
+
+    /**
      * A failure in words an admin can act on.
      */
     public static function explain(?\Throwable $exception): string

@@ -82,12 +82,11 @@ function refresh() {
 
             <section v-if="serverCheck" class="panel section server-check">
                 <small class="eyebrow">Сервер</small>
-                <h2>🛠 Worker тексерісі</h2>
+                <h2>🛠 Сервер тексерісі</h2>
                 <p class="muted">Соңғы тексеріс: {{ new Date(serverCheck.checked_at).toLocaleString() }} · PHP {{ serverCheck.php }}</p>
                 <ul>
-                    <li :class="serverCheck.proc_open ? 'ok' : 'errors'">proc_open: {{ serverCheck.proc_open ? 'бар ✓' : 'ЖОҚ ✗' }}</li>
-                    <li :class="serverCheck.node ? 'ok' : 'errors'">Node.js: {{ serverCheck.node || 'ЖОҚ ✗' }}</li>
-                    <li :class="serverCheck.pixverse ? 'ok' : 'errors'">PixVerse CLI: {{ serverCheck.pixverse || 'ЖОҚ ✗' }}</li>
+                    <li :class="serverCheck.pixverse ? 'ok' : 'errors'">PixVerse API: {{ serverCheck.pixverse || serverCheck.pixverse_error || 'ЖОҚ ✗' }}</li>
+                    <li :class="serverCheck.gd ? 'ok' : 'errors'">PHP GD (суреттерді кішірейту): {{ serverCheck.gd ? 'бар ✓' : 'ЖОҚ ✗' }}</li>
                 </ul>
             </section>
 

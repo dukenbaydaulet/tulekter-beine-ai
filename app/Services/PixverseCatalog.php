@@ -7,7 +7,8 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Models and their options, read from the installed PixVerse CLI (`pixverse capabilities`).
+ * Models and their options: PixVerse's model list as published with its CLI (resources/pixverse, MIT licence),
+ * and the Grow Up template's qualities from the PixVerse API.
  */
 class PixverseCatalog
 {
@@ -36,7 +37,7 @@ class PixverseCatalog
      */
     private function models(string $mode): array
     {
-        $capability = $this->run(['capabilities', 'create', $mode, '--json'])['capability'] ?? [];
+        $capability = self::capability($mode);
         $models = [];
         foreach ($capability['models'] ?? [] as $model) {
             $parameters = $model['parameters'] ?? [];
@@ -61,6 +62,24 @@ class PixverseCatalog
     private function templateQualities(): array
     {
         return $this->run(['template', 'info', (string) config('studio.growup'), '--json'])['qualities'] ?? [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function capability(string $mode): array
+    {
+        static $loaded = [];
+
+        return $loaded[$mode] ??= json_decode((string) @file_get_contents(resource_path("pixverse/create-$mode.json")), true)['capability'] ?? [];
+    }
+
+    /**
+     * The model's name as PixVerse shows it ("GPT Image 2.5 Sunburst"), sent along with each generation.
+     */
+    public static function displayName(string $mode, string $model): string
+    {
+        return self::capability($mode)['models'][$model]['display_name'] ?? $model;
     }
 
     private function run(array $arguments): array

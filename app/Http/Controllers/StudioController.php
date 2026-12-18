@@ -327,6 +327,42 @@ class StudioController extends Controller
         return back();
     }
 
+    /**
+     * Delete a project with everything in it: its materials and client links (database cascades), queued
+     * generations, files on this server and the CapCut film record. Files already in PixVerse or the CapCut
+     * cloud stay in those accounts.
+     */
+    public function destroy(Request $request, int $id): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'admin', 403);
+        DB::table('projects')->where('id', $id)->firstOrFail();
+        $materials = DB::table('materials')->where('project_id', $id)->pluck('id')->all();
+        DB::transaction(function () use ($id, $materials) {
+            $this->forgetQueuedJobs($id, $materials);
+            DB::table('projects')->where('id', $id)->delete();
+        });
+        Storage::disk('local')->deleteDirectory("projects/$id");
+        app(CapcutFilm::class)->forget($id);
+
+        return redirect('/projects');
+    }
+
+    /**
+     * Drop the project's generations that are still waiting in the queue; one already running stops at its next check.
+     *
+     * @param  list<int>  $materials
+     */
+    private function forgetQueuedJobs(int $projectId, array $materials): void
+    {
+        DB::table('jobs')->whereNull('reserved_at')->orderBy('id')->get(['id', 'payload'])->each(function ($job) use ($projectId, $materials) {
+            $command = rescue(fn () => unserialize(json_decode($job->payload, true)['data']['command'] ?? '', ['allowed_classes' => [EnhanceMaterial::class, RenderProjectVideo::class]]), null, false);
+            if (($command instanceof EnhanceMaterial && in_array($command->materialId, $materials, true))
+                || ($command instanceof RenderProjectVideo && $command->projectId === $projectId)) {
+                DB::table('jobs')->where('id', $job->id)->delete();
+            }
+        });
+    }
+
     public function render(Request $request, int $id)
     {
         abort_unless($request->user()->role === 'admin', 403);
