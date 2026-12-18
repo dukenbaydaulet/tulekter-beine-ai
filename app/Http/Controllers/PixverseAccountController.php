@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Console\Commands\ServerCheck;
 use App\Services\CapcutConnection;
 use App\Services\CapcutMcp;
 use App\Services\PixverseAccounts;
@@ -34,6 +35,7 @@ class PixverseAccountController extends Controller
             'accounts' => $rows,
             'balances' => Inertia::defer(fn () => collect($rows)->mapWithKeys(fn ($row) => [$row['id'] => $this->accounts->info($row['id'], $fresh)])),
             'capcut' => Inertia::defer(fn () => $this->capcutProfile(), 'capcut'),
+            'serverCheck' => is_file(ServerCheck::path()) ? json_decode((string) file_get_contents(ServerCheck::path()), true) : null,
         ]);
     }
 

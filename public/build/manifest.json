@@ -1,6 +1,10 @@
 {
-  "_StudioShell-CZcFTGKM.js": {
-    "file": "assets/StudioShell-CZcFTGKM.js",
+  "_StudioShell-CtB7Bhpj.css": {
+    "file": "assets/StudioShell-CtB7Bhpj.css",
+    "src": "_StudioShell-CtB7Bhpj.css"
+  },
+  "_StudioShell-DDwMvxwF.js": {
+    "file": "assets/StudioShell-DDwMvxwF.js",
     "name": "StudioShell",
     "imports": [
       "resources/js/app.js"
@@ -9,46 +13,42 @@
       "assets/StudioShell-CtB7Bhpj.css"
     ]
   },
-  "_StudioShell-CtB7Bhpj.css": {
-    "file": "assets/StudioShell-CtB7Bhpj.css",
-    "src": "_StudioShell-CtB7Bhpj.css"
-  },
   "__plugin-vue_export-helper-BDNMzG2s.js": {
     "file": "assets/_plugin-vue_export-helper-BDNMzG2s.js",
     "name": "_plugin-vue_export-helper"
   },
   "resources/js/Pages/Accounts.vue": {
-    "file": "assets/Accounts-Cqo1KUhp.js",
+    "file": "assets/Accounts-BiSDb-Sq.js",
     "name": "Accounts",
     "src": "resources/js/Pages/Accounts.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_StudioShell-CZcFTGKM.js",
+      "_StudioShell-DDwMvxwF.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
-      "assets/Accounts-D6JI-S4J.css"
+      "assets/Accounts-D6Ojl_fR.css"
     ]
   },
   "resources/js/Pages/Home.vue": {
-    "file": "assets/Home-C6_4rvJx.js",
+    "file": "assets/Home-vtkp3n7k.js",
     "name": "Home",
     "src": "resources/js/Pages/Home.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_StudioShell-CZcFTGKM.js"
+      "_StudioShell-DDwMvxwF.js"
     ]
   },
   "resources/js/Pages/Project.vue": {
-    "file": "assets/Project-HYSDoz2y.js",
+    "file": "assets/Project-CE2xtHVl.js",
     "name": "Project",
     "src": "resources/js/Pages/Project.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_StudioShell-CZcFTGKM.js",
+      "_StudioShell-DDwMvxwF.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
@@ -56,13 +56,13 @@
     ]
   },
   "resources/js/Pages/Projects.vue": {
-    "file": "assets/Projects-Bn5iQrV6.js",
+    "file": "assets/Projects-xltOf--5.js",
     "name": "Projects",
     "src": "resources/js/Pages/Projects.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_StudioShell-CZcFTGKM.js",
+      "_StudioShell-DDwMvxwF.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
@@ -70,13 +70,13 @@
     ]
   },
   "resources/js/Pages/Users.vue": {
-    "file": "assets/Users-UwLT9XSP.js",
+    "file": "assets/Users-DlxkW2JV.js",
     "name": "Users",
     "src": "resources/js/Pages/Users.vue",
     "isDynamicEntry": true,
     "imports": [
       "resources/js/app.js",
-      "_StudioShell-CZcFTGKM.js",
+      "_StudioShell-DDwMvxwF.js",
       "__plugin-vue_export-helper-BDNMzG2s.js"
     ],
     "css": [
@@ -84,7 +84,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-BIFK0QLd.js",
+    "file": "assets/app-DqEGg6RX.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,

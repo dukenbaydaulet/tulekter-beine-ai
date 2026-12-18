@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import StudioShell from '../StudioShell.vue';
 
-const props = defineProps({ accounts: Array, balances: Object, capcut: Object, errors: Object });
+const props = defineProps({ accounts: Array, balances: Object, capcut: Object, errors: Object, serverCheck: Object });
 const form = useForm({ name: '', token: '' });
 
 const totalCredits = computed(() => Object.values(props.balances ?? {}).reduce((sum, info) => sum + (info?.credits ?? 0), 0));
@@ -79,6 +79,17 @@ function refresh() {
                     </div>
                 </article>
             </div>
+
+            <section v-if="serverCheck" class="panel section server-check">
+                <small class="eyebrow">Сервер</small>
+                <h2>🛠 Worker тексерісі</h2>
+                <p class="muted">Соңғы тексеріс: {{ new Date(serverCheck.checked_at).toLocaleString() }} · PHP {{ serverCheck.php }}</p>
+                <ul>
+                    <li :class="serverCheck.proc_open ? 'ok' : 'errors'">proc_open: {{ serverCheck.proc_open ? 'бар ✓' : 'ЖОҚ ✗' }}</li>
+                    <li :class="serverCheck.node ? 'ok' : 'errors'">Node.js: {{ serverCheck.node || 'ЖОҚ ✗' }}</li>
+                    <li :class="serverCheck.pixverse ? 'ok' : 'errors'">PixVerse CLI: {{ serverCheck.pixverse || 'ЖОҚ ✗' }}</li>
+                </ul>
+            </section>
 
             <section class="panel capcut section">
                 <div>
